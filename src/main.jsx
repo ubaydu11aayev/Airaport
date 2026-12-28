@@ -44,10 +44,9 @@ function Need({ roles, children }) {
   return children
 }
 function App() {
-  const [user, setUser] = useState(), [err, setErr] = useState('')
-  useEffect(() => { api('/auth/me').then((d) => setUser(d.user), (e) => { setErr(e.message); setUser(null) }) }, [])
+  const [user, setUser] = useState()
+  useEffect(() => { api('/auth/me').then((d) => setUser(d.user), () => setUser(null)) }, [])
   if (user === undefined) return <p className="boot">Yuklanmoqda…</p>
-  if (err) return <p className="boot">{err}</p>
   return (
     <Ctx.Provider value={{ user, setUser }}>
       <Routes>
