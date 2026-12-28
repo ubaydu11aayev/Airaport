@@ -1,0 +1,8 @@
+node_modules
+dist
+data
+models-src
+tools
+test
+.claude
+.env*

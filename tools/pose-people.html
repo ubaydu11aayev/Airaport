@@ -1,0 +1,23 @@
+<!doctype html><body style="margin:0;background:#8bb"><script type="importmap">{"imports":{"three":"/nm/three/build/three.module.js","three/addons/":"/nm/three/examples/jsm/"}}</script><script type="module">
+import * as T from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {TGALoader} from 'three/addons/loaders/TGALoader.js'
+const q=new URLSearchParams(location.search),V=(...a)=>new T.Vector3(...a),px='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);const s=new T.Scene();s.background=new T.Color('#8ab');s.add(new T.HemisphereLight('#fff','#998',2.4));const d=new T.DirectionalLight('#fff',2);d.position.set(-1,2,-2);s.add(d);window.log=[]
+let k=0;for(const item of q.get('p').split(',')){const [id,pre]=item.split(':')
+const m=new T.LoadingManager();m.setURLModifier(u=>/\.(tga|png|jpg)$/i.test(u)?px:u);const o=await new FBXLoader(m).loadAsync(`/people/${id}/${id}.fbx`);const b=n=>{let x;o.traverse(y=>{if(y.isBone&&y.name===n)x=y});return x}
+const wp=x=>x.getWorldPosition(V()),turn=(x,Q)=>{const P=x.parent.getWorldQuaternion(new T.Quaternion());x.quaternion.premultiply(P.clone().invert().multiply(Q).multiply(P));o.updateMatrixWorld(true)}
+const aim=(n,c,dir)=>{const x=b(n);turn(x,new T.Quaternion().setFromUnitVectors(wp(b(c)).sub(wp(x)).normalize(),dir.normalize()))}
+o.updateMatrixWorld(true);turn(b('Bip01_Pelvis'),new T.Quaternion().setFromAxisAngle(V(1,0,0),-.17))
+aim('Bip01_Neck','Bip01_Head',V(0,1,.16))
+for(const [S,g] of [['L',1],['R',-1]]){aim(`Bip01_${S}_Thigh`,`Bip01_${S}_Calf`,V(g*.07,-.05,1));aim(`Bip01_${S}_Calf`,`Bip01_${S}_Foot`,V(g*.02,-1,k%2?.12:-.03));aim(`Bip01_${S}_UpperArm`,`Bip01_${S}_Forearm`,V(g*.13,-1,.16));aim(`Bip01_${S}_Forearm`,`Bip01_${S}_Hand`,V(-g*.34,-.13,1))
+const f=b(`Bip01_${S}_Foot`),t=b(`Bip01_${S}_Toe0`);if(t)aim(`Bip01_${S}_Foot`,`Bip01_${S}_Toe0`,V(g*.15,-.45,1))}
+let M;o.traverse(x=>{if(x.isSkinnedMesh)M=x});M.skeleton.update();const G=M.geometry,P=G.attributes.position,N=G.attributes.normal,U=G.attributes.uv,mats=[].concat(M.material),hip=wp(b('Bip01_L_Thigh')).add(wp(b('Bip01_R_Thigh'))).multiplyScalar(.5)
+const gr=G.groups.length?G.groups:[{start:0,count:P.count,materialIndex:0}],out=[],a=V(),n=V()
+for(const g of gr){const nm=mats[g.materialIndex].name;if(/opacity/.test(nm)&&!q.get('op'))continue;const h=/head/.test(nm)?.5:0
+for(let i=g.start;i<g.start+g.count;i++){a.fromBufferAttribute(P,i);n.fromBufferAttribute(N,i).multiplyScalar(.1).add(a);M.applyBoneTransform(i,a);M.applyBoneTransform(i,n);a.applyMatrix4(M.matrixWorld);n.applyMatrix4(M.matrixWorld).sub(a).normalize();a.sub(hip).multiplyScalar(.01);const u=U.getX(i),v=U.getY(i);out.push(-a.x,a.y+.575,-a.z+.10,-n.x,n.y,-n.z,h+Math.min(.998,Math.max(.002,u-Math.floor(u)))*.5,1-(v-Math.floor(v)))}}
+const F=Float32Array.from(out),c=document.createElement('canvas');c.width=1024;c.height=512;const g2=c.getContext('2d')
+for(const [w,x] of [['body',0],['head',512]]){const t=await new TGALoader().loadAsync(`/people/${id}/${pre}_${w}_color.tga`),im=t.image,cc=document.createElement('canvas');cc.width=im.width;cc.height=im.height;cc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data),im.width,im.height),0,0);g2.imageSmoothingQuality='high';g2.drawImage(cc,x,0,512,512)}
+const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(q.get('save')){await fetch('/'+id+'.bin',{method:'POST',body:F});await fetch('/'+id+'.jpg',{method:'POST',body:blob})}
+const bg=new T.BufferGeometry(),ib=new T.InterleavedBuffer(F,8);bg.setAttribute('position',new T.InterleavedBufferAttribute(ib,3,0));bg.setAttribute('normal',new T.InterleavedBufferAttribute(ib,3,3));bg.setAttribute('uv',new T.InterleavedBufferAttribute(ib,2,6));const tx=new T.CanvasTexture(c);tx.flipY=false;tx.colorSpace='srgb'
+const me=new T.Mesh(bg,new T.MeshStandardMaterial({map:tx,roughness:.8,side:2}));me.position.x=k*.8;s.add(me);const m2=me.clone();m2.position.set(k*.8,-1.6,0);m2.rotation.y=Math.PI*.8;s.add(m2);bg.computeBoundingBox();log.push(id,F.length/24,[bg.boundingBox.min,bg.boundingBox.max].map(v=>v.toArray().map(x=>x.toFixed(2)).join()));k++}
+const cam=new T.OrthographicCamera(-1*k*.5,k*.5,k*.5*innerHeight/innerWidth,-k*.5*innerHeight/innerWidth,.1,20);cam.position.set((k-1)*.4-2.2,1.6,-5);cam.lookAt((k-1)*.4,-.1,0);r.render(s,cam);document.title='done'
+</script>
