@@ -36,3 +36,5 @@ O'zgartirilmagan asl fayllar: loyihadagi models-src/. Konverter: tools/convert-m
 ## Shahar binolari va yo'llar (internetdan yuklanadi)
 
 - OpenFreeMap (https://openfreemap.org), © OpenMapTiles, ma'lumot © OpenStreetMap mualliflari, ODbL. Devordagi derazalar, daraxt va mashinalar kod bilan chizilgan.
+
+Hamma GLB fayllar glTF Transform bilan siqilgan (meshopt, WebP teksturalar), 2026-12-29.

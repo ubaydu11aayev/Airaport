@@ -25,6 +25,7 @@ Bular faqat kompyuterdagi sinov bazasi uchun. Internetdagi saytda ishlamaydi: u 
 - `shared/` – samolyot o'lchamlari, o'rindiq sxemasi, aeroportlar (server va brauzer birga ishlatadi)
 - `server/` – API, sessiya, baza. Ma'lumotlar `data/airaport.db` ichida; faylni o'chirsangiz, boshidan yaratiladi
 - `models-src/` – asl GLB fayllar, `tools/convert-models.mjs` – ularni `public/models/` ga moslaydi
+- `tools/compress-models.mjs` – `public/models/` ni siqadi (meshopt, WebP). Modelni qayta yasagandan keyin ishga tushiring
 - `src/three/` – 3D: `exterior.js` (samolyot va bayroqli bo'yoq), `interior.js` (salon), `earth.js` (haqiqiy Yer), `city.worker.js` (OpenStreetMap binolari), `crew.js` (kabina, styuardessa), `sky.js` (bulutlar, kun, shom, tun), `flag.js` (bayroq)
 - Yangi model qo'shish: `shared/aircraft.js` ga o'lchamlarini, `src/pages/Fleet.jsx` dagi `ORDER` ga nomini yozing
 - `src/pages/` – sahifalar

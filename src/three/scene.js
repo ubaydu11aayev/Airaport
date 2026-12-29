@@ -15,7 +15,7 @@ export { EARTH_CREDIT } from './earth.js'
 const free = (root) => root.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'roughnessMap', 'emissiveMap', 'bumpMap']) m[k]?.dispose(); m.dispose() } if (o.isInstancedMesh) o.dispose() })
 
 export class AircraftScene {
-  constructor(el, { type, route, reg, model, kit, crew, time = 'day', hero = false, track, onPick, onHover, onGeo, onTalk }) {
+  constructor(el, { type, route, reg, model, time = 'day', hero = false, track, onPick, onHover, onGeo, onTalk }) {
     Object.assign(this, { el, hero, track, onPick, onHover, onGeo, onTalk, mode: 'ext', state: {}, selected: null, time })
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     const r = (this.r = new THREE.WebGLRenderer({ antialias: true }))
@@ -30,7 +30,7 @@ export class AircraftScene {
     this.hemi = new THREE.HemisphereLight('#ffffff', '#b9c4c8', 0.5); s.add(sun, sun.target, this.hemi)
     const c = (this.ctl = new OrbitControls(this.cam, r.domElement)); c.enableDamping = true; c.enablePan = false; c.enabled = !hero; c.addEventListener('change', () => { this.dirty = true })
     this.yaw = 0; this.pitch = 0
-    this.kit = kit; this.crew = crew; this.keys = {}; this.move = { x: 0, y: 0 }; this.load(type, route, reg, model, true)
+    this.kitReady = false; this.keys = {}; this.move = { x: 0, y: 0 }; this.load(type, route, reg, model, true)
     this.events()
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(el); this.size()
     this.setTime(time); this.go('ext', true)
@@ -48,14 +48,23 @@ export class AircraftScene {
     this.type = type; this.A = AIRCRAFT[type]; this.state = {}; this.selected = null
     this.plane = new THREE.Group(); this.plane.position.z = -this.A.L / 2; this.s.add(this.plane)
     this.ext = buildExterior(this.A, reg, model, type); this.plane.add(this.ext.root); this.int = null
-    if (!this.hero) { this.int = buildInterior(this.A, type, route, this.kit); this.int.root.visible = false; this.plane.add(this.int.root); this.pin(); this.int.setState({}, null); this.deck = null
-      if (this.crew) {
-        this.deck = buildDeck(this.A, this.crew, this.int.z0); this.deck.group.visible = false; this.int.root.add(this.deck.group)
-        this.stew = new Stewardess(this.crew.stewardess, this.A, this.int.aisles[0], this.int.z0 + 0.7, this.int.z1 - 0.7); this.int.root.add(this.stew.root); this.stew.place()
-      }
-    }
+    if (!this.hero && this.kitReady) this.fit(type, route)
+    this.route = route
     performance.measure('samolyot', { start: t0, end: performance.now() })
-    if (!first) { this.sum = this.cnt = 0; this.setTime(this.time); this.go(this.mode, true) }
+    if (!first) { this.sum = this.cnt = 0; this.setTime(this.time); this.go(this.kitReady ? this.mode : 'ext', true) }
+  }
+
+  // Salon va ekipaj: samolyot ko'ringandan keyin keladi
+  addCabin(kit, crew) {
+    if (this.kitReady) return
+    this.kit = kit; this.crew = crew; this.kitReady = true; this.fit(this.type, this.route); this.int.setTime(this.time); this.int.setState(this.state, this.selected); this.show('ext')
+  }
+  fit(type, route) {
+    this.int = buildInterior(this.A, type, route, this.kit); this.int.root.visible = false; this.plane.add(this.int.root); this.pin(); this.int.setState({}, null); this.deck = null
+    if (this.crew) {
+      this.deck = buildDeck(this.A, this.crew, this.int.z0); this.deck.group.visible = false; this.int.root.add(this.deck.group)
+      this.stew = new Stewardess(this.crew.stewardess, this.A, this.int.aisles[0], this.int.z0 + 0.7, this.int.z1 - 0.7); this.int.root.add(this.stew.root); this.stew.place()
+    }
   }
 
   setCity(code) { const E = this.earth; E.setCity(code); E.U.shadowH.value = this.sky.setAlt(this.cruise, !!E.city); this.dirty = true }
@@ -99,6 +108,8 @@ export class AircraftScene {
     if (this.fp && FP.includes(from)) this.show(mode); else if (!this.fp || from === 'ext') this.show(this.fp ? 'cabin' : mode)
     const el = this.ctl; el.enabled = false
     el.minDistance = mode === 'ext' ? this.A.L * 0.3 : 1.5; el.maxDistance = mode === 'ext' ? this.A.L * 2.4 : this.A.L * 1.1; el.maxPolarAngle = mode === 'ext' ? 2.0 : 1.35
+    // darhol o'tishda kamera shu zahoti joyiga qo'yiladi, aks holda keyingi harakat (0,0,0) dan boshlanadi
+    if (now) { this.cam.position.copy(v.pos); this.ctl.target.copy(v.tgt); this.cam.fov = v.fov; this.cam.updateProjectionMatrix() }
     this.dirty = true; this.tw = { t: now || this.calm ? 1 : 0, p0: this.cam.position.clone(), g0: this.ctl.target.clone(), f0: this.cam.fov, ...v }
   }
   look() { return V(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)) }
