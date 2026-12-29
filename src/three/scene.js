@@ -14,11 +14,24 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z)
 export { EARTH_CREDIT } from './earth.js'
 const free = (root) => root.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'roughnessMap', 'emissiveMap', 'bumpMap']) m[k]?.dispose(); m.dispose() } if (o.isInstancedMesh) o.dispose() })
 
+// Butun sayt uchun bitta WebGL oynasi: sahifadan sahifaga o'tganda qayta ochilmaydi va xotira sarflamaydi
+let shared = null
+function renderer() {
+  if (shared && !shared.getContext().isContextLost()) return shared
+  shared?.dispose(); shared = null
+  let err
+  for (const o of [{ antialias: true }, { antialias: false, powerPreference: 'low-power' }, { antialias: false, precision: 'mediump', stencil: false }]) {
+    try { return (shared = new THREE.WebGLRenderer(o)) } catch (e) { err = e }
+  }
+  throw Object.assign(new Error('WebGL ochilmadi: ' + err?.message), { kind: 'gl' })
+}
+
 export class AircraftScene {
-  constructor(el, { type, route, reg, model, time = 'day', hero = false, track, onPick, onHover, onGeo, onTalk }) {
+  constructor(el, { type, route, reg, model, time = 'day', hero = false, track, onPick, onHover, onGeo, onTalk, onLost }) {
     Object.assign(this, { el, hero, track, onPick, onHover, onGeo, onTalk, mode: 'ext', state: {}, selected: null, time })
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const r = (this.r = new THREE.WebGLRenderer({ antialias: true }))
+    const r = (this.r = renderer())
+    this.lost = (e) => { e.preventDefault(); shared = null; onLost?.() }; r.domElement.addEventListener('webglcontextlost', this.lost)
     r.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.25 : 1.75)); r.toneMapping = THREE.ACESFilmicToneMapping
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false
     el.append(r.domElement)
@@ -231,6 +244,6 @@ export class AircraftScene {
   dispose() {
     this.r.setAnimationLoop(null); this.ro.disconnect(); this.stew?.root.removeFromParent(); removeEventListener('keydown', this.key); removeEventListener('keyup', this.key); removeEventListener('blur', this.blur); this.ctl.dispose()
     for (const k in this.on) this.r.domElement.removeEventListener(k, this.on[k])
-    free(this.s); this.earth.dispose(); free(this.ws); this.sky.dispose(); this.r.dispose(); this.r.domElement.remove()
+    free(this.s); this.earth.dispose(); free(this.ws); this.sky.dispose(); this.r.renderLists.dispose(); this.r.domElement.removeEventListener('webglcontextlost', this.lost); this.r.domElement.style.cursor = ''; this.r.domElement.remove(); if (this.r !== shared) this.r.dispose()
   }
 }
