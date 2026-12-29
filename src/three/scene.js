@@ -205,7 +205,7 @@ export class AircraftScene {
       const a = 0.72 + (this.calm ? 0 : Math.sin(t / 9000) * 0.22), k = cam.aspect > 1.1 ? 1.32 : 1.85, L = this.A.L
       cam.position.set(-Math.sin(a) * L * 1.02 * k, L * 0.12, -Math.cos(a) * L * 1.02 * k); cam.lookAt(0, L * 0.02, 0)
     } else if (tw) {
-      tw.t = Math.min(1, tw.t + dt / 1.25); const e = ease(tw.t)
+      tw.t = Math.min(1, tw.t + Math.min(0.3, gap / 1000) / 1.25); const e = ease(tw.t)
       cam.position.lerpVectors(tw.p0, tw.pos, e); ctl.target.lerpVectors(tw.g0, tw.tgt, e); cam.fov = THREE.MathUtils.lerp(tw.f0, tw.fov, e); cam.updateProjectionMatrix(); cam.lookAt(ctl.target)
       if (this.fp && this.shown !== this.mode && tw.t > 0.8) this.show(this.mode)
       if (tw.t === 1) { if (this.fp) this.show(this.mode); this.tw = null; ctl.enabled = !this.fp; if (this.mode === 'pilot') this.greet() }
